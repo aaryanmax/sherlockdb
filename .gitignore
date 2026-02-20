@@ -5,7 +5,6 @@
 # ------------------------------------------
 # 1. Secrets & Credentials (CRITICAL)
 # ------------------------------------------
-# Never commit your API keys (like GEMINI_API_KEY) to version control.
 .env
 .env.*
 *.local
@@ -13,7 +12,7 @@
 # ------------------------------------------
 # 2. Data & Databases
 # ------------------------------------------
-# Ignore the raw Kaggle CSV files so you don't upload 100s of MBs to GitHub.
+# Ignore the raw Kaggle CSV files to avoid uploading 100s of MBs to GitHub.
 backend/data/
 backend/app/data/
 *.csv
