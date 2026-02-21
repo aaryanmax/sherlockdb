@@ -22,7 +22,8 @@ interface TableSchema {
 interface SchemaViewerProps {
   isOpen: boolean;
   onClose: () => void;
-  onDocsGenerated: (markdown: string, json: string) => void; // <-- ADD THIS
+  onDocsGenerated: (markdown: string, json: string) => void;
+  onBackgroundCost?: (type: 'llm' | 'db', amount: number) => void; 
 }
 
 // --- AI MOCK GENERATORS FOR DEMO POLISH ---
@@ -72,7 +73,7 @@ const generateMockDistribution = (name: string) => {
   );
 };
 
-export default function SchemaViewer({ isOpen, onClose, onDocsGenerated }: SchemaViewerProps) {
+export default function SchemaViewer({ isOpen, onClose, onDocsGenerated, onBackgroundCost }: SchemaViewerProps) {
   const [schemas, setSchemas] = useState<TableSchema[]>([]);
   const [activeTable, setActiveTable] = useState<TableSchema | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -99,6 +100,7 @@ export default function SchemaViewer({ isOpen, onClose, onDocsGenerated }: Schem
 // --- ACTION: Trigger AI Documentation Generation ---
   const handleGenerateDocs = async () => {
     setIsGenerating(true);
+    if (onBackgroundCost) onBackgroundCost('llm', 0.0150);
     try {
       const res = await fetch('http://localhost:8000/api/generate-docs');
       const data = await res.json();

@@ -9,9 +9,10 @@ interface HealthDashboardProps {
   isOpen: boolean;
   onClose: () => void;
   onGenerateFix: (prompt: string) => void;
+  onBackgroundCost?: (type: 'llm' | 'db', amount: number) => void;
 }
 
-export default function HealthDashboard({ isOpen, onClose, onGenerateFix }: HealthDashboardProps) {
+export default function HealthDashboard({ isOpen, onClose, onGenerateFix, onBackgroundCost }: HealthDashboardProps) {
   const [activeTab, setActiveTab] = useState<'freshness' | 'ghost' | 'anomalies' | 'projections'>('freshness');
   const [data, setData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -19,6 +20,7 @@ export default function HealthDashboard({ isOpen, onClose, onGenerateFix }: Heal
   useEffect(() => {
     if (isOpen) {
       setIsLoading(true);
+      if (onBackgroundCost) onBackgroundCost('db', 0.0250);
       fetch('http://localhost:8000/api/health-scan')
         .then(res => res.json())
         .then(resData => {

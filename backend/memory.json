@@ -1,0 +1,7 @@
+[
+  {
+    "user_question_pattern": "Write a query to find the top 3 best-selling products in each category, ranked by total revenue.",
+    "hallucinated_sql": "SELECT p.product_category_name, pr.product_name_lenght, SUM(oi.price) AS total_revenue FROM order_items oi JOIN products p ON oi.product_id = p.product_id GROUP BY p.product_category_name, pr.product_name_lenght ORDER BY p.product_category_name, total_revenue DESC LIMIT 3;",
+    "corrected_sql_to_use": "WITH ProductRevenue AS (\n    SELECT \n        p.product_category_name, \n        p.product_id, \n        SUM(oi.price) AS total_revenue,\n        ROW_NUMBER() OVER (PARTITION BY p.product_category_name ORDER BY SUM(oi.price) DESC) as rnk\n    FROM order_items oi\n    JOIN products p ON oi.product_id = p.product_id\n    GROUP BY p.product_category_name, p.product_id\n)\nSELECT product_category_name, product_id, total_revenue\nFROM ProductRevenue\nWHERE rnk <= 3;"
+  }
+]

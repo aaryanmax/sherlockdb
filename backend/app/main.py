@@ -2,7 +2,7 @@ import json
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from .agent import get_sherlock_response, generate_ai_documentation
+from .agent import get_sherlock_response, generate_ai_documentation, save_memory
 from .db_engine import db
 
 app = FastAPI(title="Sherlock DB API")
@@ -22,6 +22,12 @@ class ChatRequest(BaseModel):
 
 class ExecuteQueryRequest(BaseModel):
     query: str
+
+
+class TeachRequest(BaseModel):
+    question: str
+    bad_sql: str
+    good_sql: str
 
 
 @app.post("/api/chat")
@@ -84,8 +90,20 @@ async def execute_query_endpoint(request: ExecuteQueryRequest):
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
+# ---- Teacher RLHF------
+
+
+@app.post("/api/teach")
+async def teach_endpoint(request: TeachRequest):
+    try:
+        save_memory(request.question, request.bad_sql, request.good_sql)
+        return {"status": "success", "message": "Memory updated successfully."}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 
 # --- ENDPOINT 4: Global Health & Freshness Scan ---
+
+
 @app.get("/api/health-scan")
 async def health_scan_endpoint():
     try:
