@@ -1,0 +1,77 @@
+Scenario 1: The "Reverse-Trust" Test (Failing the Validation Guardrail)
+This tests if the system prevents a human from poisoning the AI's memory with bad SQL.
+
+    1. Ask the AI: "Show me the total number of customers."
+    2. AI Generates: SELECT COUNT(*) FROM customers; (Correct SQL).
+    3. Click [Teach] and intentionally make a typo. Delete the FROM so it reads:
+    SELECT COUNT(*) customers;
+    4. Click Save: * 🎯 Expected Result: DuckDB's EXPLAIN parser intercepts it. The UI blocks the save and flashes the red error banner: ⚠️ Validation Failed: Syntax or Schema Error: Parser Error: syntax error at or near "customers".
+
+Scenario 2: Hallucinated Columns (Schema Validation)
+This tests if the validation catches users trying to query columns that don't exist.
+
+    1. Ask the AI: "Count the number of orders."
+    2. AI Generates: SELECT COUNT(*) FROM orders;
+    3. Click [Teach] and change it to query a fake column:
+    SELECT COUNT(magical_unicorn_id) FROM orders;
+    4. Click Save:
+
+    🎯 Expected Result: The UI blocks it and flashes: ⚠️ Validation Failed: Syntax or Schema Error: Binder Error: Referenced column "magical_unicorn_id" not found in FROM clause!
+
+Scenario 3: Teaching "Company Terminology" (Business Logic Override)
+Standard AI doesn't know your specific company jargon. This tests teaching it local business logic.
+
+    1. Ask the AI: "What is our total revenue?"
+    2. AI Generates: SELECT SUM(price) FROM order_items;
+    3. The Edge Case: At your specific company, "Revenue" only counts if the order was actually delivered (not canceled).
+    4. Click [Teach] and correct the logic:
+    SQL
+
+    SELECT SUM(oi.price) AS total_revenue 
+    FROM order_items oi 
+    JOIN orders o ON oi.order_id = o.order_id 
+    WHERE o.order_status = 'delivered';
+
+    5. Click Save: The UI shows [🧠 Memory Updated].
+
+    6. Ask again: "What is our total revenue?"
+
+    🎯 Expected Result: The AI now automatically includes the JOIN and WHERE order_status = 'delivered' filter. It has permanently learned your company's definition of revenue!
+
+Scenario 4: Fixing DuckDB Dialect & Window Functions
+This is the exact error you hit earlier. It proves the AI can learn complex syntax fixes.
+
+    1. Ask the AI: "Write a query to find the top 3 best-selling products in each category, ranked by total revenue."
+    2. AI Generates: A broken query with a hallucinated alias (like pr.) or a bad LIMIT 3 that fails to execute.
+    3. Click [Teach] and paste the perfect DuckDB window function:
+    SQL
+
+    WITH ProductRevenue AS (
+        SELECT p.product_category_name, p.product_id, SUM(oi.price) AS total_revenue,
+               ROW_NUMBER() OVER (PARTITION BY p.product_category_name ORDER BY SUM(oi.price) DESC) as rnk
+        FROM order_items oi
+        JOIN products p ON oi.product_id = p.product_id
+        GROUP BY 1, 2
+    )
+    SELECT product_category_name, product_id, total_revenue
+    FROM ProductRevenue WHERE rnk <= 3;
+
+    4. Click Save: The UI updates.
+    5. Ask again: "Find the top 3 products per category by revenue."
+
+    🎯 Expected Result: The AI flawlessly outputs the complex Common Table Expression (CTE) and Window Function it just learned, and the query executes perfectly.
+
+Scenario 5: The "Active User" Metric Test
+Another classic business logic test.
+
+    1. Ask the AI: "How many active sellers do we have?"
+    2. AI Generates: SELECT COUNT(*) FROM sellers; (This just counts all sellers, not active ones).
+    3. Click [Teach] and define what an "active" seller is:
+    SQL
+    SELECT COUNT(DISTINCT seller_id) 
+    FROM order_items; 
+    -- (If they are in order_items, it means they actually sold something)
+    4. Click Save.
+    5. Ask again: "Count our active sellers."
+
+    🎯 Expected Result: The AI bypasses the sellers table entirely and uses your localized metric definition on the order_items table.

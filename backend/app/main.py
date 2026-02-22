@@ -90,12 +90,22 @@ async def execute_query_endpoint(request: ExecuteQueryRequest):
     except Exception as e:
         return {"status": "error", "message": str(e)}
 
-# ---- Teacher RLHF------
+# ---- Teacher RLHF (With Pre-Flight Validation) ------
 
 
 @app.post("/api/teach")
 async def teach_endpoint(request: TeachRequest):
     try:
+        # NEW: Pre-Flight Query Validation
+        try:
+            # EXPLAIN tests the syntax and schema mapping without actually running the query
+            db.execute(f"EXPLAIN {request.good_sql}")
+        except Exception as db_err:
+            return {
+                "status": "validation_error",
+                "message": f"Syntax or Schema Error: {str(db_err)}"
+            }
+
         save_memory(request.question, request.bad_sql, request.good_sql)
         return {"status": "success", "message": "Memory updated successfully."}
     except Exception as e:
